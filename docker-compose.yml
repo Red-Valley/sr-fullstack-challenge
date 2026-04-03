@@ -1,0 +1,42 @@
+services:
+  web:
+    build:
+      context: ./web
+      args:
+        JWT_SECRET: ${JWT_SECRET}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:3002/ws}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+    ports:
+      - "3000:3001"
+    environment:
+      - PORT=${WEB_PORT_INTERNAL:-3001}
+      - DATABASE_PATH=${DATABASE_PATH:-/data/notifications.db}
+      - WS_INTERNAL_URL=${WS_INTERNAL_URL:-http://ws-server:3002}
+      - JWT_SECRET=${JWT_SECRET}
+      - NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL:-ws://localhost:3002/ws}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+    volumes:
+      - sqlite-data:/data
+    depends_on:
+      ws-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  ws-server:
+    build:
+      context: ./ws-server
+    ports:
+      - "${WS_PORT:-3002}:3002"
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  sqlite-data:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
